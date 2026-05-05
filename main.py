@@ -104,3 +104,27 @@ Never make up information not present in the context."""
 async def health():
     return {"status": "ok"}
 
+@app.get("/debug")
+async def debug():
+    try:
+        embedding_response = openai_client.embeddings.create(
+            model="openai/text-embedding-3-small",
+            input="test query"
+        )
+        embedding = embedding_response.data[0].embedding
+        
+        result = supabase.rpc("match_documents", {
+            "query_embedding": embedding,
+            "match_count": 5,
+            "filter": {}
+        }).execute()
+        
+        return {
+            "embedding_length": len(embedding),
+            "embedding_sample": embedding[:5],
+            "chunks_returned": len(result.data),
+            "chunks": result.data
+        }
+    except Exception as e:
+        return {"error": str(e)}
+
